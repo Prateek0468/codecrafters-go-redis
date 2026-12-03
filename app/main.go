@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 )
 
 func main() {
@@ -24,5 +25,15 @@ func main() {
 		os.Exit(1)
 	}
 
-	conn.Write([]byte("+PONG\r\n"))
-}
+	buf := make([]byte, 1024)
+	n, err := conn.Read(buf)
+	if err != nil {
+		fmt.Println("Failed to read from conection", err.Error())
+		os.Exit(1)
+	}
+
+	if strings.Contains(strings.ToLower(string(buf[:n])), "ping") {
+		conn.Write([]byte("+PONG\r\n"))
+	}
+
+	}
