@@ -18,14 +18,17 @@ func main() {
 		os.Exit(1)
 	}
 
-	// wait for the incoming client connection
-	conn, err := l.Accept()
-	if err != nil {
-		fmt.Println("Error accepting connection: ", err.Error())
-		os.Exit(1)
+	for {
+		// wait for the incoming client connection
+		conn, err := l.Accept()
+		if err != nil {
+			fmt.Println("Error accepting connection: ", err.Error())
+			os.Exit(1)
+		}
+
+		go handleConnection(conn)
 	}
 
-	handleConnection(conn)
 
 	}
 
