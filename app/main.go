@@ -25,19 +25,20 @@ func main() {
 		os.Exit(1)
 	}
 
-
-
-	for {
-		buf := make([]byte, 1024)
-		// can read from the client
-		_, err := conn.Read(buf)
-		if err != nil {
-			break
-		}
-
-		// writing the client
-		conn.Write([]byte("+PONG\r\n"))
+	handleConnection(conn)
 
 	}
 
+	func handleConnection(connection net.Conn) {
+		for {
+			buf := make([]byte, 1024)
+
+			_, err := connection.Read(buf);
+			if err != nil {
+				fmt.Println("Something went wrong while writing")
+				break
+			}
+
+			connection.Write([]byte("+PONG\r\n"))
+		}
 	}
