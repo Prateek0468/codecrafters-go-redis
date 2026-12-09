@@ -47,6 +47,6 @@ func handleConnection(connection net.Conn) {
 		cmd := parser(data)
 		output := handleCommand(cmd)
 
-		connection.Write([]byte(output + "\r\n"))
+		connection.Write([]byte(output))
 	}
 }
