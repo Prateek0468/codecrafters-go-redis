@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -32,12 +33,26 @@ func handleCommand(command Command) string {
 
 	switch cmd {
 		case "ECHO": 
-			return args[0]
+			return makeBulkString(args[0])
 		case "PING":
-			return "PONG " + args[0]
+			return makeSimpleString(args[0])
 		default: 
-			fmt.Println("NO command")
+			return makeError("invalid command")
 		}
 
 	return "PONG"
+}
+
+// returning the answer in proper resp2 format
+func makeSimpleString(s string) string {
+	return "+" + s + "\r\n"
+}
+
+func makeBulkString(s string) string {
+	num := len(s)
+	return "$" + strconv.Itoa(num) + "\r\n" + s + "\r\n"
+}
+
+func makeError(s string) string {
+	return "-ERR " + s + "\r\n"
 }
