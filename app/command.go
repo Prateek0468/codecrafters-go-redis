@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 )
@@ -35,12 +34,10 @@ func handleCommand(command Command) string {
 		case "ECHO": 
 			return makeBulkString(args[0])
 		case "PING":
-			return makeSimpleString(args[0])
+			return makeSimpleString("PONG")
 		default: 
 			return makeError("invalid command")
 		}
-
-	return "PONG"
 }
 
 // returning the answer in proper resp2 format
