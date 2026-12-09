@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	// "strings"
 )
 
 func main() {
@@ -20,28 +19,34 @@ func main() {
 
 	for {
 	// wait for the incoming client connection
-	conn, err := l.Accept()
-	if err != nil {
-		fmt.Println("Error accepting connection: ", err.Error())
-		os.Exit(1)
-	}
-
-	go handleConnection(conn)
-	}
-
-
-	}
-
-	func handleConnection(connection net.Conn) {
-		for {
-			buf := make([]byte, 1024)
-
-			_, err := connection.Read(buf);
-			if err != nil {
-				fmt.Println("Something went wrong while writing")
-				break
-			}
-
-			connection.Write([]byte("+PONG\r\n"))
+		conn, err := l.Accept()
+		if err != nil {
+			fmt.Println("Error accepting connection: ", err.Error())
+			os.Exit(1)
 		}
+
+		go handleConnection(conn)
 	}
+}
+
+
+func handleConnection(connection net.Conn) {
+	for {
+		// making a slice(think of it as a list) of bytes
+		buf := make([]byte, 1024)
+
+		n, err := connection.Read(buf);
+		fmt.Println(n, string(buf), " this is the data")
+		if err != nil {
+			fmt.Println("Something went wrong while writing")
+			break
+		}
+		
+		// only take the bytes that are written out of 1024
+		data := string(buf[:n]) 
+		cmd := parser(data)
+		output := handleCommand(cmd)
+
+		connection.Write([]byte(output + "\r\n"))
+	}
+}
