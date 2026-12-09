@@ -11,7 +11,7 @@ type Command struct {
 }
 
 
-func parser(input string) Command {
+func dispatch(input string) Command {
 	// this will split the string based on white space
 	parts := strings.Fields(input)
 
@@ -32,14 +32,14 @@ func handleCommand(command Command) string {
 
 	switch cmd {
 		case "ECHO": 
-			// if len(args) != 2 {
-			// 	return makeError("wrong number of args")
-			// }
+			if len(args) != 2 {
+				return makeError("wrong number of args")
+			}
 			return makeBulkString(args[0])
 		case "PING":
-			// if len(args) != 1 {
-			// 	return makeError("wrong number of args")
-			// }
+			if len(args) != 1 {
+				return makeError("wrong number of args")
+			}
 			return makeSimpleString("PONG")
 		default: 
 			return makeError("invalid command")
