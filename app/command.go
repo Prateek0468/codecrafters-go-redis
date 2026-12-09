@@ -49,8 +49,8 @@ func makeSimpleString(s string) string {
 }
 
 func makeBulkString(s string) string {
-	num := len(s)
-	return "$" + strconv.Itoa(num) + "\r\n" + s + "\r\n"
+	// num := len(s)
+	return  "\r\n" + s + "\r\n"
 }
 
 func makeError(s string) string {
