@@ -36,7 +36,7 @@ func handleConnection(connection net.Conn) {
 		buf := make([]byte, 1024)
 
 		n, err := connection.Read(buf);
-		fmt.Println(n, string(buf), " this is the data")
+		// fmt.Println(n, string(buf), " this is the data")
 		if err != nil {
 			fmt.Println("Something went wrong while writing")
 			break
