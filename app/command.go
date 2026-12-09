@@ -32,6 +32,9 @@ func handleCommand(command Command) string {
 
 	switch cmd {
 		case "ECHO": 
+			if len(args) != 1 {
+				return makeError("wrong number of arguments for 'echo' command")
+			}
 			return makeBulkString(args[0])
 		case "PING":
 			return makeSimpleString("PONG")
