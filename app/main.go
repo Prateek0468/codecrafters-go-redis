@@ -45,6 +45,7 @@ func handleConnection(connection net.Conn) {
 		// only take the bytes that are written out of 1024
 		data := parser(string(buf[:n]))
 		// cmd := dispatch(data)
+		fmt.Println(data, " parser data")
 		output := handleCommand(data)
 
 		connection.Write([]byte(output))
