@@ -10,7 +10,6 @@ import (
 func parser(input string) Command {
 	lines := strings.Fields(input)
 
-	fmt.Println(lines)
 	if len(lines) < 2 || !strings.HasPrefix(lines[0], "*") {
 			return Command{}
 	}
