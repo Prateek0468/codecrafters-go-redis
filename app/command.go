@@ -1,13 +1,21 @@
 package main
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Command struct {
 	Name string
 	Args []string
+}
+
+type SetValue struct {
+	Value string
+	ExpiryType string
+	ExpiryValue string
 }
 
 
@@ -25,7 +33,7 @@ func dispatch(input string) Command {
 	}
 }
 
-var setget = make(map[string]string)
+var setget = make(map[string]SetValue)
 
 func handleCommand(command Command) string {
 	cmd := command.Name
@@ -37,17 +45,43 @@ func handleCommand(command Command) string {
 		case "PING":
 			return makeSimpleString("PONG")
 		case "SET":
-			setget[args[0]] = args[1]
+			expiryMs, err := strconv.ParseInt(args[3], 10, 64)
+			if err != nil {
+				fmt.Println(err.Error())
+				return makeError("invalid expiry value")
+			}
+
+			expiresAt := time.Now().Add(time.Duration(expiryMs) * time.Millisecond)
+			setget[args[0]] = SetValue{Value: args[1], ExpiryType: args[2], ExpiryValue: strconv.FormatInt(expiresAt.UnixMilli(), 10)}
+
+
 			return makeSimpleString("OK")
 		case "GET":
 			val, ok := setget[args[0]]
 			if !ok {
 				return "$-1\r\n"
 			}
-			return makeBulkString(val)
+
+			expCheck := checkExpiry(val)
+
+			if expCheck {
+				delete(setget, args[0])
+				return "$-1\r\n"
+				}
+			return makeBulkString(val.Value)
 		default: 
 			return makeError("invalid command")
 		}
+}
+
+// check the expiry 
+func checkExpiry(values SetValue) bool {
+	expiresAt, err := strconv.ParseInt(values.ExpiryValue, 10, 64)
+	if err != nil {
+			return false
+	}
+
+	return time.Now().UnixMilli() >= expiresAt
 }
 
 // returning the answer in proper resp2 format
