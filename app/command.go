@@ -25,6 +25,7 @@ func dispatch(input string) Command {
 	}
 }
 
+var setget = make(map[string]string)
 
 func handleCommand(command Command) string {
 	cmd := command.Name
@@ -35,6 +36,15 @@ func handleCommand(command Command) string {
 			return makeBulkString(args[0])
 		case "PING":
 			return makeSimpleString("PONG")
+		case "SET":
+			setget[args[0]] = args[1]
+			return makeSimpleString("OK")
+		case "GET":
+			val, ok := setget[args[0]]
+			if !ok {
+				return "$-1\r\n"
+			}
+			return makeBulkString(val)
 		default: 
 			return makeError("invalid command")
 		}
