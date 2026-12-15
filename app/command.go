@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strconv"
 	"time"
 )
@@ -55,7 +56,7 @@ func handleCommand(command Command) string {
 			list.Values = append(list.Values, args[1])
 			lists[key] = list
 
-			return makeBulkString(strconv.Itoa(len(list.Values)))
+			return makeInteger(len(list.Values))
 		default: 
 			return makeError("invalid command")
 		}
@@ -113,4 +114,8 @@ func makeBulkString(s string) string {
 
 func makeError(s string) string {
 	return "-ERR " + s + "\r\n"
+}
+
+func makeInteger(n int) string {
+	return fmt.Sprintf(":%d\r\n", n)
 }
