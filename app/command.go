@@ -57,9 +57,45 @@ func handleCommand(command Command) string {
 			lists[key] = list
 
 			return makeInteger(len(list.Values))
+		case "LRANGE":
+			return lrange(args)
 		default: 
 			return makeError("invalid command")
 		}
+}
+
+func lrange(args []string) string {
+	list := lists[args[0]]
+
+	start, _ := strconv.Atoi(args[1])
+	stop, _ := strconv.Atoi(args[2])
+
+
+	n := len(list.Values)
+
+	if start < 0 {
+		start += n
+	}
+
+	if stop < 0 {
+		stop += n
+	}
+
+
+	if start < 0 {
+		start = 0
+	}
+
+	if stop >= n {
+		stop = n - 1
+	}
+
+
+	if start >= n || start > stop {
+		return makeArray([]string{})
+	}
+
+	return makeArray(list.Values[start : stop + 1])
 }
 
 // set expiry
@@ -118,4 +154,14 @@ func makeError(s string) string {
 
 func makeInteger(n int) string {
 	return fmt.Sprintf(":%d\r\n", n)
+}
+
+func makeArray(values []string) string {
+	response := fmt.Sprintf("*%d\r\n", len(values))
+
+	for _, val := range values {
+			response += makeBulkString(val)
+	}
+
+	return response
 }
