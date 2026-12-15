@@ -53,7 +53,7 @@ func handleCommand(command Command) string {
 			}
 			key := args[0]
 			list := lists[key]
-			list.Values = append(list.Values, args[1])
+			list.Values = append(list.Values, args[1:]...)
 			lists[key] = list
 
 			return makeInteger(len(list.Values))
