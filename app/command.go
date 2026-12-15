@@ -57,7 +57,6 @@ func handleCommand(command Command) string {
 			lists[key] = list
 
 			return makeInteger(len(list.Values))
-
 		case "LPUSH":
 			key := args[0]
 			list := lists[key]
@@ -68,11 +67,21 @@ func handleCommand(command Command) string {
 			lists[key] = list
 
 			return makeInteger(len(list.Values))
-
 		case "LLEN":
 			key := args[0]
 			list := lists[key]
 			return makeInteger(len(list.Values))
+		case "LPOP":
+			key := args[0]
+			list := lists[key]
+
+			if len(list.Values) == 0 {
+				return "$-1\r\n"
+			}
+
+			value := list.Values[0]
+			list.Values = list.Values[1:]
+			return makeBulkString(value)
 		case "LRANGE":
 			return lrange(args)
 		default: 
