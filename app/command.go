@@ -81,6 +81,7 @@ func handleCommand(command Command) string {
 
 			value := list.Values[0]
 			list.Values = list.Values[1:]
+			lists[key] = list
 			return makeBulkString(value)
 		case "LRANGE":
 			return lrange(args)
