@@ -57,6 +57,17 @@ func handleCommand(command Command) string {
 			lists[key] = list
 
 			return makeInteger(len(list.Values))
+
+		case "LPUSH":
+			key := args[0]
+			list := lists[key]
+			
+			for _, val := range args[1:] {
+				list.Values = append([]string{val}, list.Values...)
+			}
+			lists[key] = list
+
+			return makeInteger(len(list.Values))
 		case "LRANGE":
 			return lrange(args)
 		default: 
