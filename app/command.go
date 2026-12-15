@@ -74,11 +74,20 @@ func handleCommand(command Command) string {
 		case "LPOP":
 			key := args[0]
 			list := lists[key]
-			lpopval, _ := strconv.Atoi(args[1])
 
 			if len(list.Values) == 0 {
 				return "$-1\r\n"
 			}
+
+			if len(args) == 1 {
+				value := list.Values[0]
+				list.Values = list.Values[1:]
+
+				lists[key] = list
+				return makeBulkString(value)
+			}
+			
+			lpopval, _ := strconv.Atoi(args[1])
 
 			if lpopval > len(list.Values) {
 				lpopval = len(list.Values)
