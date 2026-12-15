@@ -2,7 +2,6 @@ package main
 
 import (
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -17,22 +16,12 @@ type SetValue struct {
 	ExpiryValue string
 }
 
-
-func dispatch(input string) Command {
-	// this will split the string based on white space
-	parts := strings.Fields(input)
-
-	if len(parts) == 0 {
-		return Command{}
-	}
-
-	return Command{
-		Name: strings.ToUpper(parts[0]),
-		Args: parts[1:],
-	}
+type RedisList struct {
+	Values []string
 }
 
 var setget = make(map[string]SetValue)
+var lists = make(map[string]RedisList)
 
 func handleCommand(command Command) string {
 	cmd := command.Name
@@ -57,6 +46,16 @@ func handleCommand(command Command) string {
 			}
 			
 			return getExpiry(val, args)
+		case "RPUSH":
+			if len(args) < 2 {
+				return makeError("invalid no. of arguments")
+			}
+			key := args[0]
+			list := lists[key]
+			list.Values = append(list.Values, args[1])
+			lists[key] = list
+
+			return makeBulkString(strconv.Itoa(len(list.Values)))
 		default: 
 			return makeError("invalid command")
 		}
