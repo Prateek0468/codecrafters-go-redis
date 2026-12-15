@@ -80,6 +80,10 @@ func handleCommand(command Command) string {
 				return "$-1\r\n"
 			}
 
+			if lpopval > len(list.Values) {
+				lpopval = len(list.Values)
+		}
+
 			values := list.Values[:lpopval]
 
 			list.Values = list.Values[lpopval:]
