@@ -74,15 +74,17 @@ func handleCommand(command Command) string {
 		case "LPOP":
 			key := args[0]
 			list := lists[key]
+			lpopval, _ := strconv.Atoi(args[1])
 
 			if len(list.Values) == 0 {
 				return "$-1\r\n"
 			}
 
-			value := list.Values[0]
-			list.Values = list.Values[1:]
+			values := list.Values[:lpopval]
+
+			list.Values = list.Values[lpopval:]
 			lists[key] = list
-			return makeBulkString(value)
+			return makeArray(values)
 		case "LRANGE":
 			return lrange(args)
 		default: 
