@@ -68,6 +68,11 @@ func handleCommand(command Command) string {
 			lists[key] = list
 
 			return makeInteger(len(list.Values))
+
+		case "LLEN":
+			key := args[0]
+			list := lists[key]
+			return makeInteger(len(list.Values))
 		case "LRANGE":
 			return lrange(args)
 		default: 
