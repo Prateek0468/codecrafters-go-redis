@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"time"
+	"sync"
 )
 
 type Command struct {
@@ -23,6 +24,8 @@ type RedisList struct {
 
 var setget = make(map[string]SetValue)
 var lists = make(map[string]RedisList)
+var waiters = make(map[string][]chan struct{})
+var mu sync.Mutex
 
 func handleCommand(command Command) string {
 	cmd := command.Name
@@ -56,6 +59,16 @@ func handleCommand(command Command) string {
 			list.Values = append(list.Values, args[1:]...)
 			lists[key] = list
 
+			mu.Lock()
+
+			if len(waiters[key]) > 0 {
+					ch := waiters[key][0]
+					waiters[key] = waiters[key][1:]
+					close(ch)
+			}
+
+			mu.Unlock()
+
 			return makeInteger(len(list.Values))
 		case "LPUSH":
 			key := args[0]
@@ -65,6 +78,16 @@ func handleCommand(command Command) string {
 				list.Values = append([]string{val}, list.Values...)
 			}
 			lists[key] = list
+
+			mu.Lock()
+
+			if len(waiters[key]) > 0 {
+					ch := waiters[key][0]
+					waiters[key] = waiters[key][1:]
+					close(ch)
+			}
+
+			mu.Unlock()
 
 			return makeInteger(len(list.Values))
 		case "LLEN":
@@ -98,6 +121,59 @@ func handleCommand(command Command) string {
 			list.Values = list.Values[lpopval:]
 			lists[key] = list
 			return makeArray(values)
+
+		case "BLPOP":
+			key := args[0]
+			timer := args[1]
+			mu.Lock()
+
+			list := lists[key]
+			// check if list already has elements
+			if len(list.Values) > 0 {
+				value := list.Values[0]
+				list.Values = list.Values[1:]
+				lists[key] = list
+				mu.Unlock()
+
+				return makeArray([]string{key, value})
+			}
+			
+			// register this client as a waiter
+			ch := make(chan struct{})
+			waiters[key] = append(waiters[key], ch)
+			mu.Unlock()
+
+			// wait indefinitely or until timeout
+			if timeout == {
+				<-ch
+			} else {
+				select {
+				case <-ch:
+				case <-time.After(time.Duration(timeout * float64(time.Second))):
+					mu.Lock()
+					for i, waiter := range waiters[key] {
+						if waiter == ch {
+							waiters[key] = append(waiters[key][:i], waiters[key][i + 1:]...)
+							break
+						}
+					}
+					mu.Unlock()
+
+					return "$-1\r\n"
+				}
+			}
+
+			mu.Lock()
+			defer mu.Unlock()
+			list = lists[key]
+			if len(list.Values) == 0 {
+				return "$-1\r\n"
+			}
+			value := list.Values[0]
+			list.Values = list.values[1:]
+			lists[key] = list
+
+			return makeArray([]string{key, value})
 		case "LRANGE":
 			return lrange(args)
 		default: 
