@@ -124,7 +124,11 @@ func handleCommand(command Command) string {
 
 		case "BLPOP":
 			key := args[0]
-			timer := args[1]
+			timer, err := strconv.ParseFloat(args[1], 64)
+			if err != nil || timer < 0 {
+					return makeError("invalid timeout")
+			}			
+			
 			mu.Lock()
 
 			list := lists[key]
@@ -144,12 +148,12 @@ func handleCommand(command Command) string {
 			mu.Unlock()
 
 			// wait indefinitely or until timeout
-			if timeout == {
+			if timer == 0 {
 				<-ch
 			} else {
 				select {
 				case <-ch:
-				case <-time.After(time.Duration(timeout * float64(time.Second))):
+				case <-time.After(time.Duration(timer * float64(time.Second))):
 					mu.Lock()
 					for i, waiter := range waiters[key] {
 						if waiter == ch {
@@ -170,7 +174,7 @@ func handleCommand(command Command) string {
 				return "$-1\r\n"
 			}
 			value := list.Values[0]
-			list.Values = list.values[1:]
+			list.Values = list.Values[1:]
 			lists[key] = list
 
 			return makeArray([]string{key, value})
