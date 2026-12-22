@@ -179,7 +179,7 @@ func BLPOP(args []string) string {
 
 			mu.Unlock()
 			// i.e. no notif was received and the timeout expired. 
-			return "$-1\r\n"
+			return "*-1\r\n"
 		}
 	}
 
