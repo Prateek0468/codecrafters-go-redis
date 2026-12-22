@@ -1,10 +1,9 @@
 package main
 
 import (
-	"fmt"
 	"strconv"
-	"time"
 	"sync"
+	"time"
 )
 
 type Command struct {
@@ -24,6 +23,7 @@ type RedisList struct {
 
 var setget = make(map[string]SetValue)
 var lists = make(map[string]RedisList)
+// map where each key is string(map[string]) and each value is a slice of channels([]chan struct{})
 var waiters = make(map[string][]chan struct{})
 var mu sync.Mutex
 
@@ -123,66 +123,81 @@ func handleCommand(command Command) string {
 			return makeArray(values)
 
 		case "BLPOP":
-			key := args[0]
-			timer, err := strconv.ParseFloat(args[1], 64)
-			if err != nil || timer < 0 {
-					return makeError("invalid timeout")
-			}			
-			
-			mu.Lock()
-
-			list := lists[key]
-			// check if list already has elements
-			if len(list.Values) > 0 {
-				value := list.Values[0]
-				list.Values = list.Values[1:]
-				lists[key] = list
-				mu.Unlock()
-
-				return makeArray([]string{key, value})
-			}
-			
-			// register this client as a waiter
-			ch := make(chan struct{})
-			waiters[key] = append(waiters[key], ch)
-			mu.Unlock()
-
-			// wait indefinitely or until timeout
-			if timer == 0 {
-				<-ch
-			} else {
-				select {
-				case <-ch:
-				case <-time.After(time.Duration(timer * float64(time.Second))):
-					mu.Lock()
-					for i, waiter := range waiters[key] {
-						if waiter == ch {
-							waiters[key] = append(waiters[key][:i], waiters[key][i + 1:]...)
-							break
-						}
-					}
-					mu.Unlock()
-
-					return "$-1\r\n"
-				}
-			}
-
-			mu.Lock()
-			defer mu.Unlock()
-			list = lists[key]
-			if len(list.Values) == 0 {
-				return "$-1\r\n"
-			}
-			value := list.Values[0]
-			list.Values = list.Values[1:]
-			lists[key] = list
-
-			return makeArray([]string{key, value})
+			return BLPOP(args)
 		case "LRANGE":
 			return lrange(args)
 		default: 
 			return makeError("invalid command")
 		}
+}
+
+
+func BLPOP(args []string) string {
+	key := args[0]
+	timer, err := strconv.ParseFloat(args[1], 64)
+	if err != nil || timer < 0 {
+			return makeError("invalid timeout")
+	}
+	
+
+	// allows only 1 goroutine to make changes
+	mu.Lock()
+	list := lists[key] // inside the lock because mu;tiple goroutines might read/modify it simultaneously
+
+	// check if list already has elements
+	if len(list.Values) > 0 {
+		value := list.Values[0]
+		list.Values = list.Values[1:]
+		lists[key] = list
+		mu.Unlock() // lift the lock here
+
+		return makeArray([]string{key, value})
+	}
+
+	ch := make(chan struct{})
+	waiters[key] = append(waiters[key], ch)
+	mu.Unlock() // second unlock because either the above executes or this
+
+	// wait indefinitely unless someone sends to or closes ch
+	if timer == 0 {
+		<- ch
+	} else {
+		// wait for either a notif arrives(<- ch) or timeout expires(time.After)
+		select {
+		// notif received so just start executing after the select
+		case <- ch:
+		case <- time.After(time.Duration(timer * float64(time.Second))):
+			mu.Lock()
+			// iterate through all waiting channels
+			for i, waiter := range waiters[key] {
+				// find the clients channels and remove it from the slice
+				if waiter == ch {
+					waiters[key] = append(waiters[key][:i], waiters[key][i + 1:]...)
+					break
+				}
+			}
+
+			mu.Unlock()
+			// i.e. no notif was received and the timeout expired. 
+			return "$-1\r\n"
+		}
+	}
+
+
+	mu.Lock()
+	// defer executes when the surrounding function returns. It ensures mutex gets unlocked when the function returns, regardless of the return statement
+	defer mu.Unlock() 
+	// necessary because we need to recheck the list because another go routine might have modified it above. 
+	list = lists[key]
+	if len(list.Values) == 0 {
+		return "$-1\r\n"	
+	}
+	value := list.Values[0]
+	list.Values = list.Values[1:]
+	lists[key] = list
+
+
+	return makeArray([]string{key, value})
 }
 
 func lrange(args []string) string {
@@ -257,32 +272,4 @@ func checkExpiry(values SetValue) bool {
 	}
 
 	return time.Now().UnixMilli() >= expiresAt
-}
-
-// returning the answer in proper resp2 format
-func makeSimpleString(s string) string {
-	return "+" + s + "\r\n"
-}
-
-func makeBulkString(s string) string {
-	num := len(s)
-	return "$" + strconv.Itoa(num) + "\r\n" + s + "\r\n"
-}
-
-func makeError(s string) string {
-	return "-ERR " + s + "\r\n"
-}
-
-func makeInteger(n int) string {
-	return fmt.Sprintf(":%d\r\n", n)
-}
-
-func makeArray(values []string) string {
-	response := fmt.Sprintf("*%d\r\n", len(values))
-
-	for _, val := range values {
-			response += makeBulkString(val)
-	}
-
-	return response
 }
