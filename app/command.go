@@ -64,7 +64,7 @@ func handleCommand(command Command) string {
 			if len(waiters[key]) > 0 {
 					ch := waiters[key][0]
 					waiters[key] = waiters[key][1:]
-					close(ch)
+					close(ch) // unblocks the <-ch i.e. broadcasts a notification to receivers
 			}
 
 			mu.Unlock()
