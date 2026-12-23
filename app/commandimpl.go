@@ -203,12 +203,21 @@ func LRANGE(args []string) string {
 }
 
 func TYPE(args []string) string {
-	_, ok := setget[args[0]]
-	if !ok {
-		return makeSimpleString("none")
-	}
+	key := args[0]
+	
+	if _, ok := setget[key]; ok {
+		return makeSimpleString("string")
+}
 
-	return makeSimpleString("string")
+if _, ok := lists[key]; ok {
+		return makeSimpleString("list")
+}
+
+if _, ok := streams[key]; ok {
+		return makeSimpleString("stream")
+}
+
+return makeSimpleString("none")
 }
 
 func XADD(args []string) string {
