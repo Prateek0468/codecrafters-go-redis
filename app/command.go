@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"strconv"
 	"sync"
 	"time"
@@ -13,7 +12,7 @@ type Command struct {
 }
 
 type SetValue struct {
-	Value any
+	Value string
 	ExpiryType string
 	ExpiryValue string
 }
@@ -270,8 +269,7 @@ func getExpiry(val SetValue, args []string) string {
 		}
 	}
 
-	value := fmt.Sprint(val.Value)
-	return makeBulkString(value)
+	return makeBulkString(val.Value)
 }
 
 // check the expiry 
