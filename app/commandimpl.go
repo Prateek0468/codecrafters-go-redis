@@ -211,6 +211,31 @@ func TYPE(args []string) string {
 	return makeSimpleString("string")
 }
 
+func XADD(args []string) string {
+	if len(args) < 4 {
+		return makeError("ERR wrong number of arguments for 'xadd' command")
+}
+
+	key, id := args[0], args[1]
+
+	fields := make(map[string]string)
+	for i := 2; i < len(args); i += 2 {
+		fields[args[i]] = args[i + 1]
+	}
+
+	entry := RedisStreamEntry {
+		ID: id, 
+		Values: fields,
+	}
+
+	stream := streams[key]
+	stream.Entries = append(stream.Entries, entry)
+
+	streams[key] = stream
+
+	return makeBulkString(id)
+}
+
 // set expiry
 func setExpiry(args []string) string {
 	expiryMs, err := strconv.ParseInt(args[3], 10, 64)

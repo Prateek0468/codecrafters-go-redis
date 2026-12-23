@@ -15,9 +15,18 @@ type SetValue struct {
 type RedisList struct {
 	Values []string
 }
+type RedisStream struct {
+	Entries []RedisStreamEntry
+}
+
+type RedisStreamEntry struct {
+	ID     string
+	Values map[string]string
+}
 
 var setget = make(map[string]SetValue)
 var lists = make(map[string]RedisList)
+var streams = make(map[string]RedisStream)
 // map where each key is string(map[string]) and each value is a slice of channels([]chan struct{})
 var waiters = make(map[string][]chan struct{})
 var mu sync.Mutex
@@ -49,6 +58,8 @@ func handleCommand(command Command) string {
 		return LRANGE(args)
 	case "TYPE":
 		return TYPE(args)
+	case "XADD":
+		return XADD(args)
 	default:
 		return makeError("invalid command")
 	}
