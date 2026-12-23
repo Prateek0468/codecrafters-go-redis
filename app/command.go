@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strconv"
 	"sync"
 	"time"
@@ -12,7 +13,7 @@ type Command struct {
 }
 
 type SetValue struct {
-	Value string
+	Value any
 	ExpiryType string
 	ExpiryValue string
 }
@@ -126,6 +127,14 @@ func handleCommand(command Command) string {
 			return BLPOP(args)
 		case "LRANGE":
 			return lrange(args)
+		case "TYPE":
+			_, ok := setget[args[0]]
+			if !ok {
+				return makeSimpleString("none")
+			}
+			
+			return makeSimpleString("string") 
+			
 		default: 
 			return makeError("invalid command")
 		}
@@ -261,7 +270,8 @@ func getExpiry(val SetValue, args []string) string {
 		}
 	}
 
-	return makeBulkString(val.Value)
+	value := fmt.Sprint(val.Value)
+	return makeBulkString(value)
 }
 
 // check the expiry 
